@@ -43,3 +43,4 @@ except KeyboardInterrupt:
 finally:
     picam2.stop()
     cv2.destroyAllWindows()
+    print("test")
