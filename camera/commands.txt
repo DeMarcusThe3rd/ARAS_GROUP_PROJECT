@@ -1,0 +1,2 @@
+# Point python and pip path to the virtual environment 
+export PATH="/home/pi/aras_project_codes/myenv/bin:$PATH"

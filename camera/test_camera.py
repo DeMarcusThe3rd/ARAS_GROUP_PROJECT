@@ -1,45 +1,23 @@
 import cv2
-import libcamera
+import numpy as np
 from picamera2 import Picamera2
-from ultralytics import YOLO
+from libcamera import Transform
 
-# 1. Load your custom model
-# Ensure the 'best.pt' file is in the same folder as this script
-model = YOLO("best.pt")
-
-# 2. Setup the Camera
 picam2 = Picamera2()
-config = picam2.create_preview_configuration(
-    main={"size": (640, 640), "format": "RGB888"}, # YOLO prefers 640x640
-    transform=libcamera.Transform(hflip=True, vflip=True)
-)
+config = picam2.create_preview_configuration(main={"size":(1920, 1080), "format": "RGB888"})
+config["transform"] = Transform(hflip=True, vflip=True)
 picam2.configure(config)
 picam2.start()
-
-print("AI Model Loaded. Starting Detection...")
-
 try:
     while True:
-        # 3. Capture a frame as a NumPy array (OpenCV format)
         frame = picam2.capture_array()
+        # Convert RGB to BGR for OpenCV
+        # frame_bgr = cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)
         
-        # 4. Run the model on the frame
-        # conf=0.5 sets the confidence threshold to 50%
-        results = model(frame, conf=0.5, verbose=False)
+        cv2.imshow("Test camera", frame)
         
-        # 5. Visualize the results
-        # .plot() draws the boxes and labels on the image
-        annotated_frame = results[0].plot()
-        
-        # 6. Show the result in a window
-        cv2.imshow("Arducam YOLO Detection", annotated_frame)
-        
-        # Press 'q' to quit the window
+        # This is REQUIRED to show the window
         if cv2.waitKey(1) & 0xFF == ord('q'):
             break
-
 except KeyboardInterrupt:
     pass
-finally:
-    picam2.stop()
-    cv2.destroyAllWindows()

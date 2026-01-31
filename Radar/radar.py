@@ -1,56 +1,51 @@
-import serial
 import time
+from radar_sensor_lib import DFRobot_C4001_UART, SPEED_MODE
 
-# --- CONFIGURATION ---
-PORT = '/dev/serial0'
-BAUD_RATES = [115200, 9600] # We will try both
+# Initialize sensor at 9600 baud
+# /dev/serial0 is mapped internally in the lib to /dev/ttyAMA0
+radar = DFRobot_C4001_UART(9600)
 
-for baud in BAUD_RATES:
-    print(f"\n--- TRYING BAUD RATE: {baud} ---")
+def setup_radar():
+    print("Initializing Radar...")
+    radar.begin()
+    radar.set_sensor_mode(SPEED_MODE)
+    
+    # Set sensitivity (0-9). 
+    # Start at 7. Lower if you get false alarms from bushes.
+    radar.set_detection_range(50,1500,1000)
+    radar.set_trig_sensitivity(2)
+    radar.set_keep_sensitivity(4)
+    radar.set_delay(5,10)
+    radar.set_fretting_detection(0) # OFF 
+    print("Radar Ready.")
+
+def main():
+    setup_radar()
     
     try:
-        # Open port
-        ser = serial.Serial(PORT, baud, timeout=1)
-        
-        # 1. Reset Buffer
-        ser.reset_input_buffer()
-        
-        # 2. The "Soft Reset" (Stop then Start)
-        print("   Sending 'sensorStop'...")
-        ser.write(b"sensorStop\r\n")
-        time.sleep(0.5)
-        
-        print("   Sending 'sensorStart'...")
-        ser.write(b"sensorStart\r\n")
-        time.sleep(0.5)
-        
-        # 3. Listen for 5 seconds
-        start_time = time.time()
-        print("   Listening for data...")
-        
-        found_data = False
-        while time.time() - start_time < 5:
-            if ser.in_waiting > 0:
-                raw = ser.read(ser.in_waiting)
+        while True:
+            # get_target_number() triggers the serial read and parsing
+            target_count = radar.get_target_number()
+            
+            if target_count > 0:
+                speed  = radar.get_target_speed()
+                dist   = radar.get_target_range()
+                energy = radar.get_target_energy()
                 
-                # Check for ANY life signs
-                try:
-                    text = raw.decode('utf-8', errors='ignore').strip()
-                    if len(text) > 0:
-                        print(f"   [SUCCESS] Received: {text}")
-                        found_data = True
-                except:
-                    print(f"   [HEX DATA] {raw}")
-                    found_data = True
+                # REAR COLLISION LOGIC
+                # Only care about targets approaching (speed > 0.5)
+                #if speed > 0.5:
+                print(f"Target : {target_count} | Dist: {dist}m | Speed: {speed}m/s | Energy: {energy}")
+                    
+                    # Optional: Calculate TTC for the rear
+                    # ttc = dist / speed
+                    # if ttc < 2.0: print("WATCH OUT!")
             
+            # The sensor updates at roughly 10-20Hz in UART mode
             time.sleep(0.05)
-            
-        if not found_data:
-            print("   No response (Silence).")
-        
-        ser.close()
-        
-    except Exception as e:
-        print(f"   Error: {e}")
 
-print("\n--- DIAGNOSTIC COMPLETE ---")
+    except KeyboardInterrupt:
+        print("Stopping...")
+
+if __name__ == "__main__":
+    main()
