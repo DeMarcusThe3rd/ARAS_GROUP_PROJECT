@@ -117,12 +117,12 @@ class DFRobot_C4001(object):
   __uart_i2c     =  0
   __speed_null_count = 0
   __all_data = struct_all_data()
-  def __init__(self, bus, Baud):
+  def __init__(self, bus, Baud, port="/dev/ttyS0"):
     if bus != 0:
       self.i2cbus = smbus.SMBus(bus)
       self.__uart_i2c = I2C_MODE
     else:
-      self.ser = serial.Serial("/dev/ttyAMA0", baudrate=Baud,stopbits=1, timeout=0.5)
+      self.ser = serial.Serial(port, baudrate=Baud,stopbits=1, timeout=0.5)
       self.__uart_i2c = UART_MODE
       if self.ser.isOpen == False:
         self.ser.open()
@@ -762,10 +762,11 @@ class DFRobot_C4001_I2C(DFRobot_C4001):
 
 class DFRobot_C4001_UART(DFRobot_C4001):
 
-  def __init__(self, Baud):
+  def __init__(self, Baud, port="/dev/ttyS0"): 
     self.__uart_i2c = UART_MODE
     self.__Baud = Baud 
-    super(DFRobot_C4001_UART, self).__init__(0, Baud)
+    # 2. Pass that port up to the parent (super) class
+    super(DFRobot_C4001_UART, self).__init__(0, Baud, port)
 
   def write_reg(self, reg, data):
     test = bytes(data, encoding='ascii')
