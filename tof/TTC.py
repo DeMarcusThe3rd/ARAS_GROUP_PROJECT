@@ -13,7 +13,7 @@ def main():
                 curr_dist = reading.dis
                 curr_time = time.time()
                 ttc = front_laser.calc_ttc(curr_dist,curr_time)
-                #print(f"Dist: {curr_dist:.2f}m | Strength: {reading.signal_strength:} | TTC: {ttc:.2f} s")
+                print(f"Dist: {curr_dist:.2f}m | Strength: {reading.signal_strength:} | TTC: {ttc:.2f} s")
 
                 if ttc < 1.5:
                     print(f"BRAKE!")  # or output something here
