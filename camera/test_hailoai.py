@@ -1,56 +1,73 @@
+import time
 import cv2
 import numpy as np
-import time
 from picamera2 import Picamera2
+from picamera2.devices import Hailo
 from libcamera import Transform
-from hailo_platform import (HEF, VDevice, HailoStreamInterface, InferVStreams, 
-                            ConfigureParams, InputVStreamParams, OutputVStreamParams)
 
-HEF_PATH = 'yolov8n.hef'
-MODEL_W, MODEL_H = 640, 640
+# --- CONFIGURATION ---
+HEF_PATH = "yolov8n.hef"
+CONF_THRESHOLD = 0.5
+LABELS = ["person", "car", "motorcycle", "speed_limit_sign", 
+          "bump_sign", "bumps", "berhenti_sign"]
+# ---------------------
 
-def run_inference():
-    hef = HEF(HEF_PATH)
+def run_aras_live():
     picam2 = Picamera2()
-    
-    # Configure with RGB888 format
+    # Your specific config
     config = picam2.create_preview_configuration(
-        main={"size": (MODEL_W, MODEL_H), "format": "RGB888"}
+        main={"size": (640, 640), "format": "RGB888"} 
     )
     config["transform"] = Transform(hflip=True, vflip=True)
     picam2.configure(config)
     picam2.start()
-    
-    print("Waiting for Auto White Balance to settle...")
-    time.sleep(2) # <--- Fix for the blue tint warm-up
 
-    with VDevice() as target:
-        configure_params = ConfigureParams.create_from_hef(hef, interface=HailoStreamInterface.PCIe)
-        network_group = target.configure(hef, configure_params)[0]
-        input_params = InputVStreamParams.make_from_network_group(network_group, quantized=True)
-        output_params = OutputVStreamParams.make_from_network_group(network_group, quantized=True)
-        input_name = hef.get_input_vstream_infos()[0].name
+    print("🚀 ARAS System Live! Press 'q' to quit.")
 
-        with network_group.activate(network_group.create_params()):
-            with InferVStreams(network_group, input_params, output_params) as infer_pipeline:
-                try:
-                    while True:
-                        frame = picam2.capture_array()
-                        
-                        # Inference logic
-                        input_data = {input_name: np.expand_dims(frame, axis=0).astype(np.uint8)}
-                        infer_pipeline.infer(input_data)
-                        
-                        # --- COLOR FIX ---
-                        # Convert RGB (Camera) to BGR (OpenCV Display)
-                        display_frame = cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)
-                        
-                        cv2.imshow("Corrected Colors", display_frame)
-                        if cv2.waitKey(1) & 0xFF == ord('q'):
-                            break
-                finally:
-                    picam2.stop()
-                    cv2.destroyAllWindows()
+    with Hailo(HEF_PATH) as hailo:
+        try:
+            while True:
+                # 1. Capture the frame
+                frame = picam2.capture_array()
+                
+                # 2. MANDATORY RESIZE: Ensure the frame is exactly 640x640
+                # This fixes the "Input buffer size" error
+                frame_resized = cv2.resize(frame, (640, 640))
+                
+                # 3. COLOR FIX: Prepare the BGR display frame
+                frame_resized = cv2.cvtColor(frame_resized, cv2.COLOR_RGB2BGR)
+
+                # 4. INFERENCE: Send the resized RGB frame to Hailo
+                start_time = time.time()
+                future = hailo.run_async(frame_resized)
+                results = future.result() 
+                
+                fps = 1.0 / (time.time() - start_time)
+
+                # 5. DRAWING
+                for class_id, detections in enumerate(results):
+                    for det in detections:
+                        y1, x1, y2, x2, score = det
+                        if score > CONF_THRESHOLD:
+                            label = LABELS[class_id]
+                            # Draw on the 640x640 display frame
+                            pt1 = (int(x1 * 640), int(y1 * 640))
+                            pt2 = (int(x2 * 640), int(y2 * 640))
+                            cv2.rectangle(frame_resized, pt1, pt2, (0, 255, 0), 2)
+                            cv2.putText(frame_resized, f"{label} {score:.2f}", 
+                                        (pt1[0], pt1[1]-10), 0, 0.5, (0, 255, 0), 2)
+
+                cv2.putText(frame_resized, f"FPS: {fps:.1f}", (10, 30), 0, 1, (255, 255, 255), 2)
+                cv2.imshow("ARAS Live Dashboard", frame_resized)
+                
+                if cv2.waitKey(1) & 0xFF == ord('q'):
+                    break
+
+        except Exception as e:
+            print(f" System Error: {e}")
+        finally:
+            picam2.stop()
+            cv2.destroyAllWindows()
 
 if __name__ == "__main__":
-    run_inference()
+    run_aras_live()

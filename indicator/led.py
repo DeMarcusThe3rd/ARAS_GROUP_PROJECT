@@ -1,4 +1,4 @@
-#!/home/pi/sqenv/bin/python3
+#!/home/pi/adas_project_codes/sqenv/bin/python3
 import board
 import neopixel
 import time
@@ -130,18 +130,25 @@ def display_signal(signal_type):
 try:
     while True:
         display_signal("BSS")
+        print("BSS")
         time.sleep(4)
         display_signal("FC")
+        print("FC")
         time.sleep(4)
         display_signal("LDL")
+        print("LDL")
         time.sleep(4)
         display_signal("LDR")
+        print("LDR")
         time.sleep(4)
         display_signal("TF1")
+        print("TF1")
         time.sleep(4)
         display_signal("TF2")
+        print("TF2")
         time.sleep(4)
         display_signal("PED")
+        print("PED")
         time.sleep(4)
         
 except KeyboardInterrupt:

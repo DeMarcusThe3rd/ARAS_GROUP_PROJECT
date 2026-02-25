@@ -1,2 +1,6 @@
 myenv/
 camera/my_new_env/
+*.avi
+*.csv
+camera/hailo-apps/
+sqenv/
