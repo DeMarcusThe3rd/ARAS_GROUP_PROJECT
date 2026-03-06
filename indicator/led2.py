@@ -1,10 +1,10 @@
-# /home/pi/aras_project_codes/sqenv/bin/activate
+# source /home/pi/aras_project_codes/sqenv/bin/activate
 import board
 import neopixel
 import time
 
 # Configuration
-LED_PIN = board.D18
+LED_PIN = board.D12
 NUM_LEDS = 64
 WIDTH = 8
 HEIGHT = 8

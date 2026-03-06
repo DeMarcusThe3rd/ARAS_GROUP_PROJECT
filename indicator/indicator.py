@@ -1,4 +1,4 @@
-#!/home/pi/adas_project_codes/sqenv/bin/python3
+#!/home/pi/aras_project_codes/sqenv/bin/activate
 import board
 import neopixel
 import time

@@ -2,10 +2,11 @@
 import board
 import neopixel
 import time
+from sensors.mpu import mpu
 
 class Indicator:
 
-    def __init__(self, led_pin=board.D18, num_leds=64, width=8, height=8, brightness=0.02):        
+    def __init__(self, led_pin, num_leds=64, width=8, height=8, brightness=0.02):        
 
         # Configuration
         self.LED_PIN = led_pin
@@ -13,7 +14,7 @@ class Indicator:
         self.WIDTH = width
         self.HEIGHT = height
         self.BRIGHTNESS = brightness
-        self.speed_limit = 45
+        self.speed_limit = mpu
 
         # Initialize LED
         self.pixels = neopixel.NeoPixel(self.LED_PIN, self.NUM_LEDS, brightness=self.BRIGHTNESS, auto_write=False)
@@ -132,10 +133,12 @@ class Indicator:
         self.pixels.show()
         
     def display_signal(self, signal_type):
-        if signal_type == "BSS":
-            self.draw_symbol(self.BSS, (255, 0, 0))   # red
-        elif signal_type == "FC":
-            self.draw_symbol(self.FC, (255, 255, 0)) # yellow
+        if signal_type == "FC":
+            self.draw_symbol(self.FC, (255, 0, 0)) # red
+        elif signal_type == "BSL":
+            self.draw_symbol(self.BSS, (255, 255, 0))   # yellow
+        elif signal_type == "BSR":
+            self.draw_symbol(self.BSS, (255, 255, 0))   # yellow
         elif signal_type == "LDL":
             self.draw_symbol(self.LDL, (0, 0, 255))  # blue
         elif signal_type == "LDR":

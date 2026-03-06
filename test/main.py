@@ -1,9 +1,48 @@
 import time
-from sensors.tof_sensor_lib import TOFSensor
+import board
+import threading
 from output.indicator import Indicator
+from output.decision import Decision
+from sensors.tof import tof_thread_worker
+from sensors.radar import radar_thread_worker
+
+from sensors.radar_sensor_lib import DFRobot_C4001_UART, SPEED_MODE 
+from sensors.tof_sensor_lib import TOFSensor
+
+# can tweak port connections here 
+PORTS = {
+    "RADAR_1": "/dev/ttyAMA0",
+    "RADAR_2": "/dev/ttyAMA3",
+    "FRONT_LASER": "/dev/ttyAMA2"
+}
+
+def setup_sensors():
+    print("Setting up sensors...")
+    
+    front_laser = TOFSensor(port=PORTS["FRONT_LASER"], baud=921600)
+    radar_1 = DFRobot_C4001_UART(Baud=9600, port=PORTS["RADAR_1"])
+    #radar_2 = DFRobot_C4001_UART(Baud=9600, port=PORTS["RADAR_2"])
+    
+    # You can add specific startup routines here (e.g., radar_1.begin())
+    print("Initializing Radar 1...")
+    radar_1.begin()
+    radar_1.set_sensor_mode(SPEED_MODE) 
+    
+    # Set sensitivity (0-9). 
+    # Start at 7. Lower if you get false alarms from bushes.
+    radar_1.set_detection_range(50,1500,1000)
+    radar_1.set_trig_sensitivity(7) 
+    radar_1.set_keep_sensitivity(8)
+    radar_1.set_delay(5,10)
+    radar_1.set_fretting_detection(0) # OFF 
+    print("Radar 1 Ready.")
+    
+    
+    front_laser.connect()
+    
+    return front_laser, radar_1 #, radar_2
 
 def main():
-    priority = ["FC", "BSL", "BSR", "LDL", "LDR", "TF1", "TF2", "PED" ]
     system_state = {
         "FC" : False,
         "BSL": False,
@@ -14,44 +53,49 @@ def main():
         "TF2": False,
         "PED": False
     }
-    signal_state = None
 
-    front_laser = TOFSensor()
-    output = Indicator()
+    left_indicator = Indicator(board.D12)
+    right_indicator = Indicator(board.D13)
+    decision = Decision(left_indicator, right_indicator)
+
+    # Threads
+    state_lock = threading.Lock()
+    front_laser, radar_1 = setup_sensors()
     
-    if not front_laser.connect(): return
+    tof_thread = threading.Thread(
+        target=tof_thread_worker, 
+        args=(front_laser, system_state, state_lock), 
+        daemon=True)
+    
+    tof_thread.start()
+    
+    radar_left_thread = threading.Thread(
+        target=radar_thread_worker, 
+        args=(radar_1, "BSL", system_state, state_lock), 
+        daemon=True
+    )
+    radar_left_thread.start()
 
-    try: 
+    #radar_right_thread = threading.Thread(
+        #target=radar_thread_worker, 
+        #args=(radar_2, "BSR", system_state, state_lock), 
+        #daemon=True
+    #)
+    #radar_right_thread.start()
+    
+    #tof_mpu = threading.Thread(target=mpu, args=(system_state, state_lock), daemon=True)
+    #tof_mpu.start() 
+
+    try:
         while True:
-            reading = front_laser.get_distance() # this simply gets distance
-            if reading:
-                #if reading.dis_status == 0 or reading.dis_status == 2: #dunno why not working
-                curr_dist = reading.dis
-                curr_time = time.time()
-                ttc = front_laser.calc_ttc(curr_dist,curr_time)
-                print(f"Dist: {curr_dist:.2f}m | Strength: {reading.signal_strength:} | TTC: {ttc:.2f} s")
-
-                if ttc < 1.5:
-                    system_state["FC"] = True
-                    print(f"BRAKE!")  
-            
-            # Priority System
-            for sig in priority:
-                if system_state.get(sig, False):
-                    signal_to_display = sig
-                    break
-            if system_state["FC"]:
-                output.display_signal("FC")
-                system_state["FC"] = False
-            else: 
-                output.pixels.fill((0, 0, 0))
-                output.pixels.show()
+            with state_lock:
+                current_state = system_state.copy()
+                
+            decision.state(current_state)
+            time.sleep(0.05)
             
     except KeyboardInterrupt:
         print("Stopped")
-        front_laser.close()
 
 if __name__ == "__main__":
     main()
-    
-    

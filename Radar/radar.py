@@ -4,7 +4,7 @@ import os
 from datetime import datetime
 from radar_sensor_lib import DFRobot_C4001_UART, SPEED_MODE
 
-RADAR_1  = "/dev/ttyAMA0"   
+RADAR_1  = "/dev/ttyAMA0"
 radar = DFRobot_C4001_UART(Baud=9600, port=RADAR_1)
 
 def setup_radar():
