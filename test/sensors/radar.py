@@ -10,6 +10,7 @@ def radar_thread_worker(sensor_obj, state_key, system_state, state_lock):
     
     # Based on your radar.py file, this library uses .begin()
     sensor_obj.begin()
+    previous_state = False # Initialise once
     
     try:
         while True:
@@ -17,6 +18,7 @@ def radar_thread_worker(sensor_obj, state_key, system_state, state_lock):
             
             dist = 0.0
             speed = 0.0
+            current_state = False # Reset every loop
             
             if target_count > 0:
                 raw_speed = sensor_obj.get_target_speed()
@@ -24,16 +26,24 @@ def radar_thread_worker(sensor_obj, state_key, system_state, state_lock):
                 if raw_speed < -0.3:
                     speed  = abs(raw_speed)
                     dist   = sensor_obj.get_target_range()
+
+            # BLIND SPOT WARNING TRIGGER
+            if speed > 0 and dist < 5.0:
+                current_state = True
             
+            # Lock only to update system_state
             with state_lock:
-                # Trigger blind spot warning if object is approaching AND within 5 meters
-                if speed > 0 and dist < 5.0:
-                    system_state[state_key] = True
-                    # print(f"WARNING: Vehicle in {state_key} blind spot!")
-                else:
-                    system_state[state_key] = False
+                    system_state[state_key] = current_state
             
-            time.sleep(0.05)
+            # Handle printing ONLY if the state just changed
+            if current_state and not previous_state:
+                print(f"[WARNING]: Vehicle ENTERED {state_key} blind spot!")
+            elif not current_state and previous_state:
+                print(f"[INFO]: Vehicle CLEARED {state_key} blind spot.")
+                
+            previous_state = current_state # Update for the next loop 
+
+            time.sleep(0.05) # Reduce CPU laod
 
     except Exception as e:
         print(f"Radar ({state_key}) Error: {e}")

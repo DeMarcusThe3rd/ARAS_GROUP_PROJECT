@@ -1,3 +1,4 @@
+# source /home/pi/aras_project_codes/sqenv/bin/activate
 import time
 import board
 import threading
@@ -40,7 +41,7 @@ def setup_sensors():
     
     front_laser.connect()
     
-    return front_laser, radar_1 #, radar_2
+    return front_laser , radar_1 #, radar_2
 
 def main():
     system_state = {
@@ -56,7 +57,7 @@ def main():
 
     left_indicator = Indicator(board.D12)
     right_indicator = Indicator(board.D13)
-    decision = Decision(left_indicator, right_indicator)
+    decision = Decision(left_indicator, right_indicator, 0) # left led, right led, led on hold time
 
     # Threads
     state_lock = threading.Lock()
@@ -90,9 +91,11 @@ def main():
         while True:
             with state_lock:
                 current_state = system_state.copy()
-                
             decision.state(current_state)
-            time.sleep(0.05)
+            
+            #print("--------------------wait time")
+            time.sleep(0.05) # Reduce CPU laod
+            #print("--------------------done wait")
             
     except KeyboardInterrupt:
         print("Stopped")

@@ -13,12 +13,15 @@ class TOFParameter:
         self.range_precision = 0
 
 class TOFSensor:
-    def __init__(self, port="/dev/serial0", baud=921600):
+    def __init__(self, port="/dev/ttyAMA2", baud=921600):
         self.port = port
         self.baud = baud
         self.ser = None
-        self.window = deque(maxlen=5)
-
+        
+        self.est_dist = None # old dist
+        self.est_speed = 0.0 # old speed
+        self.last_time = 0.0 # old time 
+        
     def connect(self):
         """Opens the serial connection."""
         try:
@@ -97,19 +100,33 @@ class TOFSensor:
         return None
 
     def calc_ttc(self, curr_dist, curr_time):
-        self.window.append((curr_time,curr_dist))
+        alpha = 0.6  # Trust the sensor distance 60%
+        beta = 0.05  # Heavily smooth the speed 
         
-        if len(self.window) < 5:
-            return 0.0
+        if self.est_dist is None:       # only for the start
+            self.est_dist = curr_dist
+            self.last_time = curr_time
+            return 999.0
         
-        old_time, old_dist = self.window[0]
-        dt = curr_time - old_time
-        if dt == 0: return 0.0  
+        dt = curr_time - self.last_time
+        if dt <= 0: return 999.0  
         
-        rel_speed = (old_dist - curr_dist)/dt
-        if rel_speed > 0.1: #if positive, means if appoaching an object
-            ttc = curr_dist/rel_speed
-            #print(f"Dist: {curr_dist:.2f}m | Speed: {rel_speed:.1f} m/s | TTC: {ttc:.2f} s")
+        # filtering 
+        predict_dist = self.est_dist + (self.est_speed * dt)
+        predict_speed = self.est_speed # since its derived from distance no need to calculate 
+        error = curr_dist - predict_dist
+        
+        self.est_dist = predict_dist + (alpha * error)        # current actual distance is this based on alpha 
+        self.est_speed = predict_speed + ((beta / dt) * error) # current actual speed is this 
+        
+        self.last_time = curr_time        
+        
+        if self.est_speed < -0.2: #if positive, means if appoaching an object
+            closing_speed = abs(self.est_speed)
+            ttc = self.est_dist / closing_speed
+        
+            print(f"RAW: {curr_dist:.2f}m | FILT: {self.est_dist:.2f}m | SPD: {self.est_speed:.2f}m/s | TTC: {ttc:.2f}s")
+
             return ttc
         
         else:    # if negative then means we arent appraoching anything 

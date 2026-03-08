@@ -106,6 +106,10 @@ class Indicator:
         0b00100100
         ]
 
+    def clear(self):
+        self.pixels.fill((0, 0, 0))
+        self.pixels.show()
+    
     def get_xy(self, x, y):
         return (y*self.WIDTH)+x
 

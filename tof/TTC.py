@@ -15,7 +15,7 @@ def main():
                 ttc = front_laser.calc_ttc(curr_dist,curr_time)
                 print(f"Dist: {curr_dist:.2f}m | Strength: {reading.signal_strength:} | TTC: {ttc:.2f} s")
 
-                if ttc < 1.5:
+                if ttc < 3:
                     print(f"BRAKE!")  # or output something here
     
     except KeyboardInterrupt:
