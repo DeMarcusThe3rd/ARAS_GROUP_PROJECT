@@ -13,7 +13,7 @@ class TOFParameter:
         self.range_precision = 0
 
 class TOFSensor:
-    def __init__(self, port="/dev/ttyAMA2", baud=921600):
+    def __init__(self, port="/dev/ttyAMA0", baud=921600):
         self.port = port
         self.baud = baud
         self.ser = None
@@ -99,9 +99,11 @@ class TOFSensor:
             return self._decode_data(raw_data)
         return None
 
-    def calc_ttc(self, curr_dist, curr_time):
+    def calc_ttc(self, curr_dist, curr_time, curr_pitch):
         alpha = 0.6  # Trust the sensor distance 60%
         beta = 0.03  # lower to make TTC less sensitive
+        PITCH_SAFE_MIN = -3.0 
+        PITCH_SAFE_MAX = 3.0
         
         if self.est_dist is None:       # only for the start
             self.est_dist = curr_dist
@@ -121,10 +123,11 @@ class TOFSensor:
         
         self.last_time = curr_time        
         
-        if self.est_speed < -0.2: #if positive, means if appoaching an object
-            closing_speed = abs(self.est_speed)
-            ttc = self.est_dist / closing_speed
-            return ttc
+        if self.est_speed < -0.2:
+            if PITCH_SAFE_MIN < curr_pitch < PITCH_SAFE_MAX:
+                closing_speed = abs(self.est_speed)
+                ttc = self.est_dist / closing_speed
+                return ttc
         
         else:    # if negative then means we arent appraoching anything 
             return 999.0
