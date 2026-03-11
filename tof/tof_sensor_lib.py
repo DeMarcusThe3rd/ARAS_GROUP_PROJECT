@@ -103,15 +103,24 @@ class TOFSensor:
         alpha = 0.6  # Trust the sensor distance 60%
         beta = 0.03  # lower to make TTC less sensitive
         PITCH_SAFE_MIN = -3.0 
-        PITCH_SAFE_MAX = 3.0
+        PITCH_SAFE_MAX = 3.0 
+        MAX_BELIEVABLE_SPEED = 25.0   # in m/s
         
         if self.est_dist is None:       # only for the start
             self.est_dist = curr_dist
             self.last_time = curr_time
-            return 999.0
+            return None
         
         dt = curr_time - self.last_time
-        if dt <= 0: return 999.0  
+        if dt <= 0: return None 
+        
+        raw_speed  = (curr_dist - self.est_dist) / dt
+        
+        if abs(raw_speed) > MAX_BELIEVABLE_SPEED:
+            self.est_dist = curr_dist
+            self.est_speed = 0.0
+            self.last_time = curr_time # Keep time moving, but don't update distance
+            return None
         
         # filtering 
         predict_dist = self.est_dist + (self.est_speed * dt)
@@ -130,7 +139,7 @@ class TOFSensor:
                 return ttc
         
         else:    # if negative then means we arent appraoching anything 
-            return 999.0
+            return None
 
 #==========================================#
 #prints distance and stuff 
