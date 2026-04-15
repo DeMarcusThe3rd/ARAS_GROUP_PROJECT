@@ -19,16 +19,13 @@ from paddle_ocr_utils import (
 # ---------------------------------------------
 # CONFIGURATION
 # ---------------------------------------------
-DET_HEF_PATH    = "best.hef"
+DET_HEF_PATH    = "yolov8s_v4.1.hef"
 OCR_DET_HEF     = "hailo8l/ocr_det.hef"   # DBNet -- finds text region in crop
 OCR_REC_HEF     = "hailo8l/ocr.hef"        # CRNN  -- reads the text
 
 CONF_THRESHOLD  = 0.4
 
-LABELS = [
-    'bus', 'car', 'person', 'rider', 'motorcycle',
-    'truck', 'bump sign', 'speed limit sign', 'berhenti sign', 'bump'
-]
+LABELS = ['berhenti sign', 'bump', 'bump sign', 'car', 'large vehicle', 'motorcycle', 'person', 'rider', 'speed limit sign']
 
 # DBNet input size (check your ocr_det.hef -- usually 960x544 or 640x640)
 OCR_DET_W = 960
@@ -198,7 +195,7 @@ def read_speed(crop_rgb, det_group, det_in, det_out,
             tc = cv2.resize(tc, (int(tw * scale), 32))
 
         # DEBUG (important)
-        cv2.imshow(f"crop_{i}", tc)
+        #cv2.imshow(f"crop_{i}", tc)
         cv2.waitKey(1)
 
         # Try WITHOUT color conversion first
@@ -246,7 +243,7 @@ def run_aras_live():
         try:
             while True:
                 full_frame = picam2.capture_array()
-                frame_ai   = cv2.resize(full_frame, (640, 640))
+                frame_ai   = cv2.resize(full_frame, (832, 448))
 
                 t0      = time.time()
                 results = hailo.run_async(frame_ai).result()
@@ -336,7 +333,7 @@ if __name__ == "__main__":
                 print("STOP SIGN DETECTED -- triggering braking logic...")
 
         cv2.imshow("ARAS Live Dashboard", frame)
-        # cv2.imshow("HAILO_AI Frame", frame_ai)
+        cv2.imshow("HAILO_AI Frame", frame_ai)
 
         if cv2.waitKey(1) & 0xFF == ord('q'):
             break
