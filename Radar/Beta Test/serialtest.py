@@ -7,7 +7,7 @@ ttyAMA3 = GPIO 8 and GPIO 9
 import serial
 import time
 
-ser = serial.Serial('/dev/ttyAMA3', 9600, timeout=1) 
+ser = serial.Serial('/dev/ttyAMA2', 9600, timeout=1) 
 
 print("Testing Loopback (Pi talking to itself)...")
 ser.write(b"Hello World\n")

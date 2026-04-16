@@ -2,7 +2,7 @@ import serial
 import time
 
 # --- CONFIGURATION ---
-PORT = '/dev/serial0'
+PORT = '/dev/ttyAMA2'
 BAUD_RATES = [115200, 9600] # We will try both
 
 for baud in BAUD_RATES:

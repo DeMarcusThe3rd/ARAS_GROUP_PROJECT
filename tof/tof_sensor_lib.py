@@ -144,7 +144,7 @@ class TOFSensor:
 #==========================================#
 #prints distance and stuff 
 if __name__ == "__main__":
-    sensor = TOFSensor(port="/dev/serial0", baud=921600)
+    sensor = TOFSensor(port="/dev/ttyAMA2", baud=921600)
     if sensor.connect():
         try:
             while True:
